@@ -58,7 +58,7 @@ From `chessproj/`, omit the capture filename:
 python3 pisim.py colorchess.py
 ```
 
-This streams Lichess TV over the internet, starting with the bullet channel. Connection errors appear in the terminal, and the program retries automatically.
+This streams Lichess TV over the internet, starting with the blitz channel (bullet was too fast to follow in testing). Connection errors appear in the terminal, and the program retries automatically.
 
 To switch between Lichess TV (`colorchess.py`) and following our own live game (`followchess.py`, set the username in `FOLLOW_USERS`) with Left / Right, run the menu instead:
 
@@ -68,6 +68,25 @@ python3 menu.py               # on the Pi
 ```
 
 In `menu.py`, clicking the joystick in opens the Bluetooth speaker screen: blue ripples while it searches, then the speakers it found, one at a time with the name scrolling. Up / Down moves through the list, a click connects that speaker (pairing it first if needed) and makes it the Pi's sound output, and `BACK` returns to the chess. On the Pi it needs the one-time setup in [chessproj/bluetooth_speakers.md](chessproj/bluetooth_speakers.md); in the simulator it shows `NO BLUETOOTH` unless the machine has BlueZ and `python3-dbus`.
+
+### Start automatically on power-up
+
+To have the Pi run `menu.py` by itself whenever it gets power (no ssh needed), run this once on the Pi as the normal user, not with sudo:
+
+```sh
+sh chessproj/autostart.sh       # asks for the sudo password once, for loginctl
+```
+
+It installs a `chess-panel` systemd user service and starts it right away. Holding the stick in for 2s still quits until the next power-up. Useful commands:
+
+```sh
+systemctl --user status chess-panel     # is it running, and its recent output
+systemctl --user stop chess-panel       # free the LEDs, e.g. for openings_server.py
+systemctl --user start chess-panel      # start it again
+sh chessproj/autostart.sh off           # turn autostart off
+```
+
+After a `git pull`, run `systemctl --user restart chess-panel` to pick up the new code.
 
 ## Controls
 

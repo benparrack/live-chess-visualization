@@ -29,7 +29,7 @@ BRIGHTNESS = 1.0        # global scale, adjusted by the joystick
 FLASH_SECONDS = 0.35    # how long the last move stays highlighted
 
 CHANNELS = ["", "bullet", "blitz", "rapid"]   # "" = whatever is featured
-channel_index = 1
+channel_index = 2   # blitz: bullet moved too fast to follow in testing
 
 USER_AGENT = "sense-hat-chess-panel (student project)"
 

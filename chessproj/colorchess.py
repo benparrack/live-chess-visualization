@@ -27,7 +27,7 @@ import panel
 # ---------------------------------------------------------------- settings
 
 CHANNELS = ["", "bullet", "blitz", "rapid"]   # "" = whatever is featured
-channel_index = 1
+channel_index = 2   # blitz: bullet moved too fast to follow in testing
 
 REPLAY_STEP = 0.15      # pause between moves when fast-forwarding a new game
 

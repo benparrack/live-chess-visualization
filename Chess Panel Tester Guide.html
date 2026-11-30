@@ -429,7 +429,7 @@ footer .wrap { padding-block: 28px 40px; font-size: 0.85rem; color: var(--muted)
       <div class="mode-card">
         <span class="tag">Mode 1</span>
         <h3>Lichess TV</h3>
-        <p>Shows the bullet game Lichess is featuring right now, played by strangers somewhere in the world. Each new game is fast-forwarded from move one, then followed live. When a game ends, the next one starts by itself.</p>
+        <p>Shows the blitz game Lichess is featuring right now, played by strangers somewhere in the world. Each new game is fast-forwarded from move one, then followed live. When a game ends, the next one starts by itself.</p>
       </div>
       <div class="mode-card">
         <span class="tag">Mode 2</span>
@@ -512,8 +512,8 @@ footer .wrap { padding-block: 28px 40px; font-size: 0.85rem; color: var(--muted)
         <div class="facil">
           <span class="eyebrow">For the facilitator</span>
           <dl>
-            <dt><code>python3 menu.py</code></dt><dd>Chess display, joystick and speaker menu. Run from <code>chessproj/</code> as the normal user, not sudo.</dd>
-            <dt><code>python3 openings_server.py</code></dt><dd>Phone explorer. Stop <code>menu.py</code> first, because only one program can drive the lights.</dd>
+            <dt><code>python3 menu.py</code></dt><dd>Chess display, joystick and speaker menu. Starts by itself on power-up once <code>sh autostart.sh</code> has been run on the Pi; otherwise run it from <code>chessproj/</code> as the normal user, not sudo.</dd>
+            <dt><code>python3 openings_server.py</code></dt><dd>Phone explorer. Stop <code>menu.py</code> first (<code>systemctl --user stop chess-panel</code> if it autostarted), because only one program can drive the lights.</dd>
             <dt><code>python3 pisim.py menu.py</code></dt><dd>Same thing on a laptop, with no Pi needed (no Bluetooth).</dd>
           </dl>
         </div>
