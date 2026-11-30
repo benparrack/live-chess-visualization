@@ -1,0 +1,1149 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Chess Panel Tester Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one reading column of sections; LED demos sit on dark "device" plates in both themes, so the lights look like the real panel. */
+:root {
+  --bg: #eef0f5;
+  --surface: #ffffff;
+  --surface-2: #e3e6ee;
+  --ink: #12141c;
+  --muted: #535a6d;
+  --line: #d3d7e2;
+  --accent: #c0246c;
+  --accent-ink: #ffffff;
+  --warm: #a84c00;
+  --cool: #2a3ccc;
+  --plate: #0b0c11;
+  --plate-edge: #262935;
+  --plate-ink: #d6d9e4;
+  --plate-muted: #8a8fa3;
+  --plate-btn: #1a1c25;
+  --plate-btn-hi: #2a2d3a;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d0e14; --surface: #161821; --surface-2: #1e2130; --ink: #eceef5; --muted: #9ba0b4;
+    --line: #2a2d3b; --accent: #ff62a5; --accent-ink: #1a0510; --warm: #ff9d4a; --cool: #8f9aff;
+    --plate: #06070a; --plate-edge: #2c2f3d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d0e14; --surface: #161821; --surface-2: #1e2130; --ink: #eceef5; --muted: #9ba0b4;
+  --line: #2a2d3b; --accent: #ff62a5; --accent-ink: #1a0510; --warm: #ff9d4a; --cool: #8f9aff;
+  --plate: #06070a; --plate-edge: #2c2f3d; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 400 1rem/1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; color: var(--ink); }
+h1 { font-size: clamp(2.5rem, 6.4vw, 4.4rem); line-height: 0.98; font-weight: 800; letter-spacing: -0.025em; }
+h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.08; font-weight: 750; letter-spacing: -0.015em; }
+h3 { font-size: 1.12rem; line-height: 1.25; font-weight: 700; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+.eyebrow {
+  font: 500 0.75rem/1.2 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+}
+.muted { color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- top bar ---------- */
+.topbar { border-bottom: 1px solid var(--line); }
+.topbar .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding-block: 12px; }
+.topbar nav { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.topbar nav a { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+.topbar nav a:hover { color: var(--ink); }
+.btn {
+  font: 500 0.85rem/1 var(--font-body); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn:hover { border-color: var(--muted); }
+.btn svg { width: 12px; height: 12px; fill: currentColor; }
+
+/* ---------- hero ---------- */
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 56px; align-items: center; padding-block: 64px 72px; }
+.hero-text { display: grid; gap: 22px; min-width: 0; }
+.lede { font-size: 1.15rem; line-height: 1.6; max-width: 34em; color: var(--ink); }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 8px 0 0; border-top: 1px solid var(--line); }
+.facts div { padding: 14px 16px 0 0; min-width: 0; }
+.facts dt { font: 700 1.02rem/1.25 var(--font-display); }
+.facts dd { margin: 4px 0 0; font-size: 0.9rem; color: var(--muted); line-height: 1.45; }
+.warm { color: var(--warm); }
+.cool { color: var(--cool); }
+
+/* ---------- device / simulator ---------- */
+.device {
+  background: var(--plate); border-radius: 22px; padding: 18px;
+  box-shadow: inset 0 0 0 1px var(--plate-edge), 0 24px 60px -30px rgba(10, 12, 30, 0.55);
+  color: var(--plate-ink); display: grid; gap: 14px; min-width: 0;
+}
+.device:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 22px; }
+.device-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--plate-muted); }
+.device-head .live { display: inline-flex; align-items: center; gap: 6px; }
+.device-head .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--plate-muted); }
+.device.has-focus .device-head .live::before { background: var(--accent); }
+.led { display: block; width: 100%; max-width: 100%; aspect-ratio: 1; }
+.sim-now { min-height: 2.9em; font-size: 0.9rem; line-height: 1.45; color: var(--plate-ink); }
+.sim-now strong { font-weight: 600; }
+.sim-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; }
+.readouts { display: grid; gap: 12px; min-width: 0; }
+.modes { display: inline-flex; border: 1px solid var(--plate-edge); border-radius: 999px; padding: 3px; gap: 2px; justify-self: start; }
+.modes span { font-size: 0.78rem; padding: 5px 10px; border-radius: 999px; color: var(--plate-muted); white-space: nowrap; }
+.modes span.on { background: var(--plate-btn-hi); color: var(--plate-ink); }
+.bright { display: grid; grid-template-columns: auto minmax(0, 1fr) 3.2em; align-items: center; gap: 10px; font-size: 0.78rem; color: var(--plate-muted); }
+.bright .bar { height: 6px; border-radius: 3px; background: var(--plate-btn); overflow: hidden; }
+.bright .bar i { display: block; height: 100%; width: 60%; background: var(--plate-ink); border-radius: 3px; transition: width 0.15s; }
+.bright output { font: 500 0.78rem/1 var(--font-mono); color: var(--plate-ink); text-align: right; font-variant-numeric: tabular-nums; }
+.soundtoggle {
+  justify-self: start; font: 500 0.78rem/1 var(--font-body); color: var(--plate-ink); background: var(--plate-btn);
+  border: 1px solid var(--plate-edge); border-radius: 999px; padding: 7px 12px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center;
+}
+.soundtoggle[aria-pressed="true"] { background: var(--plate-ink); color: var(--plate); }
+.soundtoggle svg { width: 13px; height: 13px; fill: currentColor; }
+
+.stick { display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); gap: 4px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.stick button {
+  border: 1px solid var(--plate-edge); background: var(--plate-btn); color: var(--plate-ink);
+  border-radius: 10px; cursor: pointer; display: grid; place-items: center; padding: 0;
+  transition: background 0.08s, transform 0.08s; -webkit-touch-callout: none;
+}
+.stick button:hover { background: var(--plate-btn-hi); }
+.stick button.hit { background: var(--plate-ink); color: var(--plate); transform: scale(0.94); }
+.stick button svg { width: 14px; height: 14px; fill: currentColor; }
+.stick .up { grid-area: 1 / 2; } .stick .left { grid-area: 2 / 1; } .stick .mid { grid-area: 2 / 2; border-radius: 50%; }
+.stick .right { grid-area: 2 / 3; } .stick .down { grid-area: 3 / 2; }
+.stick .mid i { width: 14px; height: 14px; border-radius: 50%; background: currentColor; opacity: 0.8; }
+.stick .mid.holding i { animation: hold 2s linear forwards; }
+@keyframes hold { from { transform: scale(0.6); } to { transform: scale(1.4); opacity: 1; } }
+.keyhint { font-size: 0.78rem; color: var(--plate-muted); line-height: 1.45; }
+.keyhint kbd { font: 500 0.72rem/1 var(--font-mono); border: 1px solid var(--plate-edge); border-radius: 4px; padding: 2px 5px; color: var(--plate-ink); }
+
+/* ---------- sections ---------- */
+section.block { border-top: 1px solid var(--line); }
+section.block > .wrap { padding-block: 72px; display: grid; gap: 36px; }
+.head { display: grid; gap: 12px; max-width: 46rem; }
+.head p { color: var(--muted); font-size: 1.05rem; }
+
+/* legend */
+.legend { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 48px; align-items: start; }
+.board-fig { display: grid; gap: 10px; }
+.board-fig .side { font: 500 0.75rem/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; display: flex; justify-content: space-between; }
+.plate { background: var(--plate); border-radius: var(--radius); padding: 10px; box-shadow: inset 0 0 0 1px var(--plate-edge); }
+.sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.sides h3 { display: flex; align-items: baseline; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.sides h3 small { font: 500 0.72rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.pieces { list-style: none; margin: 0; padding: 0; display: grid; }
+.pieces button {
+  width: 100%; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 9px 6px; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ink);
+  font: inherit; text-align: left; cursor: pointer; border-radius: 0;
+}
+.pieces button:hover, .pieces button.on { background: var(--surface-2); }
+.pieces .dot { width: 18px; height: 18px; border-radius: 5px; background: var(--c); box-shadow: 0 0 0 1px var(--plate-edge), 0 0 10px -1px var(--c); }
+.pieces .nm { font-weight: 500; }
+.pieces .cw { font-size: 0.85rem; color: var(--muted); }
+.note { font-size: 0.92rem; color: var(--muted); max-width: 40rem; }
+.note strong { color: var(--ink); font-weight: 600; }
+
+/* demo cards */
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
+  display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; min-width: 0;
+}
+.card .plate { padding: 8px; border-radius: 10px; }
+.card p { font-size: 0.9rem; line-height: 1.5; color: var(--muted); }
+.sound {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-top: 1px solid var(--line); padding-top: 10px; font-size: 0.8rem; color: var(--muted);
+}
+.sound .mono { color: var(--ink); }
+.play {
+  width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.play:hover { border-color: var(--accent); color: var(--accent); }
+.play svg { width: 11px; height: 11px; fill: currentColor; margin-left: 2px; }
+.cards.status .card { grid-template-rows: auto auto 1fr; }
+.tag { font: 500 0.7rem/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* controls */
+.controls-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.tablebox { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; min-width: 540px; }
+th, td { text-align: left; padding: 14px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font: 500 0.72rem/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+tbody th { font-weight: 600; white-space: nowrap; }
+.dir { display: inline-flex; gap: 4px; margin-right: 8px; vertical-align: -3px; }
+.dir span { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-2); display: grid; place-items: center; }
+.dir span.round { border-radius: 50%; }
+.dir svg { width: 10px; height: 10px; fill: var(--ink); }
+td .muted { font-size: 0.88rem; }
+.mode-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: grid; gap: 8px; min-width: 0; }
+.mode-card p { color: var(--muted); font-size: 0.95rem; }
+
+/* speaker flow */
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: step; }
+.flow .card { grid-template-rows: auto auto 1fr; }
+.flow h3::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--bg); font: 600 0.75rem/1 var(--font-mono); margin-right: 8px; vertical-align: 2px; }
+.callouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.callout { border-left: 3px solid var(--line); padding: 2px 0 2px 14px; font-size: 0.92rem; color: var(--muted); }
+.callout strong { color: var(--ink); display: block; font-weight: 600; margin-bottom: 2px; }
+
+/* phone explorer */
+.explorer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 48px; align-items: start; }
+.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.steps li::before { counter-increment: s; content: counter(s); font: 600 0.8rem/1 var(--font-mono); width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); }
+.steps li > div { min-width: 0; display: grid; gap: 4px; }
+.steps li p { color: var(--muted); font-size: 0.95rem; }
+.addr { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.addr code { font-size: 1rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; color: var(--ink); user-select: all; }
+.copy { font: 500 0.8rem/1 var(--font-body); background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+.copy:hover { border-color: var(--muted); }
+.fig-cap { font-size: 0.85rem; color: var(--muted); }
+
+/* session */
+.session { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.tasks { margin: 0; padding: 0; list-style: none; counter-reset: t; display: grid; }
+.tasks li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tasks input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
+.tasks label { cursor: pointer; display: grid; gap: 2px; }
+.tasks label b { font-weight: 600; }
+.tasks label b::before { counter-increment: t; content: counter(t) ". "; color: var(--muted); font-family: var(--font-mono); font-weight: 500; font-size: 0.9em; }
+.tasks label span { color: var(--muted); font-size: 0.9rem; }
+.tasks input:checked + label b { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.questions { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; display: grid; gap: 14px; }
+.questions ul { margin: 0; padding-left: 1.1em; display: grid; gap: 10px; }
+.questions li::marker { color: var(--accent); }
+
+.facil { background: var(--surface-2); border-radius: var(--radius); padding: 22px; display: grid; gap: 14px; }
+.facil dl { margin: 0; display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 10px 20px; align-items: baseline; }
+.facil dt code { color: var(--ink); white-space: nowrap; }
+.facil dd { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+footer { border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 28px 40px; font-size: 0.85rem; color: var(--muted); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1020px) {
+  .cards, .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-block: 44px 56px; }
+  .device { max-width: 460px; }
+  .legend, .explorer, .session, .controls-grid { grid-template-columns: minmax(0, 1fr); }
+  .board-fig { max-width: 340px; }
+  .explorer aside { max-width: 300px; }
+}
+@media (max-width: 640px) {
+  section.block > .wrap { padding-block: 52px; gap: 28px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .sides { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .cards, .flow { grid-template-columns: minmax(0, 1fr); }
+  .cards .card, .flow .card { grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: none; align-items: start; column-gap: 14px; row-gap: 6px; }
+  .cards .card > .plate, .flow .card > .plate { grid-row: span 3; }
+  .cards .card > .sound { grid-column: 1 / -1; }
+  .callouts { grid-template-columns: minmax(0, 1fr); }
+  .sim-controls { grid-template-columns: minmax(0, 1fr); }
+  .stick { justify-self: center; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); }
+  .facil dl { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .facil dd { margin-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stick .mid.holding i { animation: none; }
+  .bright .bar i { transition: none; }
+}
+@media print {
+  .topbar nav, #pauseBtn, .play, .copy, .soundtoggle { display: none; }
+  .card, .questions, .facil, .device { break-inside: avoid; }
+}
+</style>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="eyebrow">User testing · Live chess panel</span>
+    <nav aria-label="Sections">
+      <a href="#board">Read the board</a>
+      <a href="#animations">Animations</a>
+      <a href="#status">Status screens</a>
+      <a href="#controls">Joystick</a>
+      <a href="#speakers">Speakers</a>
+      <a href="#phone">Phone</a>
+      <a href="#session">Your session</a>
+    </nav>
+    <button class="btn" id="pauseBtn" type="button" aria-pressed="false">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1" width="3" height="10" rx="1"/><rect x="7" y="1" width="3" height="10" rx="1"/></svg>
+      <span>Pause animations</span>
+    </button>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-text">
+      <span class="eyebrow">Raspberry Pi · Sense HAT · Lichess</span>
+      <h1>A chess game in 64&nbsp;lights</h1>
+      <p class="lede">The Raspberry Pi in front of you streams real chess games from Lichess and draws every position on an 8×8 grid of LEDs. Each light is one square of the board. This guide shows how to read it and how the joystick lets you change what it shows.</p>
+      <p class="muted">The panel on the right works like the real one. Try the joystick under it before you start.</p>
+      <dl class="facts">
+        <div><dt>1 light = 1 square</dt><dd>Black starts at the top, White at the bottom.</dd></div>
+        <div><dt><span class="warm">Warm</span> = White, <span class="cool">cool</span> = Black</dt><dd>Every piece type has its own colour.</dd></div>
+        <div><dt>The joystick is the remote</dt><dd>Switch games, change brightness, connect a speaker.</dd></div>
+      </dl>
+    </div>
+
+    <div class="device" id="sim" tabindex="0" role="group" aria-label="Panel simulator. Use the arrow keys and Enter, like the joystick. Hold Enter for 2 seconds to quit.">
+      <div class="device-head"><span>Sense HAT · 8×8 LED</span><span class="live">Simulator</span></div>
+      <canvas class="led" id="simLed" role="img" aria-label="Simulated LED panel"></canvas>
+      <p class="sim-now" id="simNow" aria-live="polite">Connecting to Lichess…</p>
+      <div class="sim-controls">
+        <div class="readouts">
+          <div class="modes" aria-label="Mode"><span id="modeTv" class="on">Lichess TV</span><span id="modeOurs">Our game</span></div>
+          <div class="bright"><span>Brightness</span><span class="bar"><i id="brightBar"></i></span><output id="brightVal">60%</output></div>
+          <button class="soundtoggle" id="simSound" type="button" aria-pressed="false" data-own-keys>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+            <span>Sound off</span>
+          </button>
+        </div>
+        <div class="stick" aria-hidden="true">
+          <button class="up" type="button" tabindex="-1" data-dir="up"><svg viewBox="0 0 12 12"><path d="M6 2l5 7H1z"/></svg></button>
+          <button class="left" type="button" tabindex="-1" data-dir="left"><svg viewBox="0 0 12 12"><path d="M2 6l7-5v10z"/></svg></button>
+          <button class="mid" type="button" tabindex="-1" data-dir="middle"><i></i></button>
+          <button class="right" type="button" tabindex="-1" data-dir="right"><svg viewBox="0 0 12 12"><path d="M10 6L3 1v10z"/></svg></button>
+          <button class="down" type="button" tabindex="-1" data-dir="down"><svg viewBox="0 0 12 12"><path d="M6 10l5-7H1z"/></svg></button>
+        </div>
+      </div>
+      <p class="keyhint">Click the joystick, or select this panel and use <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Enter</kbd>. Hold the centre for 2&nbsp;s to quit.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="board">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Read the board</span>
+      <h2>Twelve colours, one for each kind of piece</h2>
+      <p>White's pieces use warm colours and Black's use cool ones. Each piece type also gets its own hue, because two colours that differ only in brightness blur together on this panel. Point at a piece below to find it on the board.</p>
+    </div>
+    <div class="legend">
+      <figure class="board-fig" style="margin:0">
+        <div class="side cool"><span>Black</span><span>rank 8</span></div>
+        <div class="plate"><canvas class="led" id="legendLed" role="img" aria-label="Starting position on the LED panel: Black's pieces in cool colours on the top two rows, White's in warm colours on the bottom two"></canvas></div>
+        <div class="side warm"><span>White</span><span>rank 1</span></div>
+      </figure>
+      <div style="display:grid;gap:24px;min-width:0">
+        <div class="sides">
+          <div>
+            <h3>White <small class="warm">warm</small></h3>
+            <ul class="pieces" id="whiteList"></ul>
+          </div>
+          <div>
+            <h3>Black <small class="cool">cool</small></h3>
+            <ul class="pieces" id="blackList"></ul>
+          </div>
+        </div>
+        <p class="note"><strong>Empty squares:</strong> light squares glow very faintly and dark squares stay off, so the checkerboard only just shows in a dim room. Pawns are the dimmest pieces on each side, so the pieces that matter most stand out.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="animations">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">During a game</span>
+      <h2>What the animations mean</h2>
+      <p>Every live move plays a short animation and a sound. The sounds come out of the Bluetooth speaker when one is connected. Press <span class="mono">▶</span> to hear each one.</p>
+    </div>
+    <div class="cards" id="eventCards"></div>
+  </div>
+</section>
+
+<section class="block" id="status">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Between games</span>
+      <h2>When there's no board, the panel tells you why</h2>
+      <p>The panel is never blank while the program runs. Each of these screens has its own shape as well as its own colour, so you can tell them apart even if colours are hard for you to see.</p>
+    </div>
+    <div class="cards status" id="statusCards"></div>
+  </div>
+</section>
+
+<section class="block" id="controls">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Your controls</span>
+      <h2>One joystick does everything</h2>
+      <p>The small joystick on the board moves in four directions and clicks in like a button. What it does depends on what's on screen. Changes show up within a fraction of a second, even while the Pi is still connecting.</p>
+    </div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th scope="col">Joystick</th><th scope="col">While chess is showing</th><th scope="col">In the speaker menu</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row"><span class="dir" aria-hidden="true"><span><svg viewBox="0 0 12 12"><path d="M2 6l7-5v10z"/></svg></span><span><svg viewBox="0 0 12 12"><path d="M10 6L3 1v10z"/></svg></span></span>Left / right</th>
+            <td>Switch between <b>Lichess TV</b> and <b>Our game</b></td>
+            <td class="muted">Nothing</td>
+          </tr>
+          <tr>
+            <th scope="row"><span class="dir" aria-hidden="true"><span><svg viewBox="0 0 12 12"><path d="M6 2l5 7H1z"/></svg></span><span><svg viewBox="0 0 12 12"><path d="M6 10l5-7H1z"/></svg></span></span>Up / down</th>
+            <td>Brighter / dimmer, in 15% steps from 15% to 100%</td>
+            <td>Previous / next item in the list</td>
+          </tr>
+          <tr>
+            <th scope="row"><span class="dir" aria-hidden="true"><span class="round"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="3"/></svg></span></span>Click in</th>
+            <td>Open the speaker menu</td>
+            <td>Choose the item on screen</td>
+          </tr>
+          <tr>
+            <th scope="row"><span class="dir" aria-hidden="true"><span class="round"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5"/></svg></span></span>Hold in 2&nbsp;s</th>
+            <td>Turn the lights off and stop the program <span class="muted">(ask before you do this)</span></td>
+            <td class="muted">Same as a click</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="controls-grid">
+      <div class="mode-card">
+        <span class="tag">Mode 1</span>
+        <h3>Lichess TV</h3>
+        <p>Shows the bullet game Lichess is featuring right now, played by strangers somewhere in the world. Each new game is fast-forwarded from move one, then followed live. When a game ends, the next one starts by itself.</p>
+      </div>
+      <div class="mode-card">
+        <span class="tag">Mode 2</span>
+        <h3>Our game</h3>
+        <p>Follows our own Lichess account, <span class="mono">datavis</span>. It checks every 5 seconds and picks up a game as soon as it starts. While nobody is playing you'll see the green waiting ring.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="speakers">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Sound</span>
+      <h2>Connect a Bluetooth speaker from the joystick</h2>
+      <p>Put the speaker in pairing mode first, and make sure it isn't connected to a phone. Then click the joystick in. Names scroll across the panel one at a time.</p>
+    </div>
+    <div class="flow" id="flowCards"></div>
+    <div class="callouts">
+      <p class="callout"><strong>Red ERROR</strong>The speaker didn't connect. The panel searches again so you can retry.</p>
+      <p class="callout"><strong>Red NO BLUETOOTH</strong>The Pi's Bluetooth isn't available. Tell the facilitator.</p>
+      <p class="callout"><strong>RESCAN and BACK</strong>Both sit at the end of the list. RESCAN searches again. BACK returns to chess without connecting.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="phone">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Phone</span>
+      <h2>Play famous openings from your phone</h2>
+      <p>The opening explorer is a web page that plays a chosen opening or famous game on the panel, move by move, with notes on your phone. It's a separate program, so the facilitator switches to it for this part of the test.</p>
+    </div>
+    <div class="explorer">
+      <ol class="steps">
+        <li><div><h3>Join the same Wi-Fi as the Pi</h3><p>Your phone or laptop needs to be on the same network.</p></div></li>
+        <li><div><h3>Open the explorer</h3>
+          <div class="addr"><code id="addr">http://ryanpi.local:8000</code><button class="copy" id="copyAddr" type="button">Copy</button></div></div></li>
+        <li><div><h3>Pick something to play</h3><p>The <b>Openings</b> tab has 36 openings, from the Italian Game to Bird's Opening. <b>Famous games</b> has 5, including the Immortal Game and Kasparov's Immortal.</p></div></li>
+        <li><div><h3>Set the pace</h3><p>The speed slider runs from 0.4 to 3 seconds per move. Moves with a note stay up a little longer so you have time to read. <b>Replay</b>, <b>Stop</b> and <b>Clear LEDs</b> sit under it.</p></div></li>
+      </ol>
+      <aside style="display:grid;gap:10px">
+        <div class="plate"><canvas class="led" id="explorerLed" role="img" aria-label="The Italian Game playing on the panel in explorer style"></canvas></div>
+        <p class="fig-cap">In the explorer, the square a piece just left glows dim, and the square it lands on flashes white for 0.35&nbsp;s. Shown: the Italian Game at the default 1.2&nbsp;s per move.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="session">
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Your session</span>
+      <h2>Things we'll ask you to try</h2>
+      <p>Talk out loud while you go: what you expect, what you see, and anything that surprises you. There are no wrong answers. If something is confusing, that's what we want to find.</p>
+    </div>
+    <div class="session">
+      <ol class="tasks" id="tasks">
+        <li><input type="checkbox" id="t1"><label for="t1"><b>Tell us which side is White and which is Black.</b><span>Do this before you look back at the colour key.</span></label></li>
+        <li><input type="checkbox" id="t2"><label for="t2"><b>Find both queens.</b><span>Point to them on the panel.</span></label></li>
+        <li><input type="checkbox" id="t3"><label for="t3"><b>Make the lights two steps dimmer, then put them back.</b></label></li>
+        <li><input type="checkbox" id="t4"><label for="t4"><b>Switch to Our game and tell us what the panel is doing.</b><span>Then switch back to Lichess TV.</span></label></li>
+        <li><input type="checkbox" id="t5"><label for="t5"><b>Watch until a capture happens.</b><span>Say which piece was taken, and by what.</span></label></li>
+        <li><input type="checkbox" id="t6"><label for="t6"><b>Open the speaker menu, scroll to BACK, and leave without connecting.</b></label></li>
+        <li><input type="checkbox" id="t7"><label for="t7"><b>Connect the test speaker.</b><span>Listen for the three-note chime when it connects.</span></label></li>
+        <li><input type="checkbox" id="t8"><label for="t8"><b>On your phone, play the Italian Game at 0.8 s per move.</b></label></li>
+      </ol>
+      <div style="display:grid;gap:16px;min-width:0">
+        <div class="questions">
+          <h3>Afterwards, we'll ask</h3>
+          <ul>
+            <li>Which two piece colours were hardest to tell apart?</li>
+            <li>Was any animation too fast to follow, or unclear?</li>
+            <li>Was there a moment when you didn't know what the panel was doing? What was on it?</li>
+            <li>Did the joystick ever do something you didn't expect?</li>
+            <li>Did the sounds help, or would you turn them off?</li>
+            <li>What one thing would you change?</li>
+          </ul>
+        </div>
+        <div class="facil">
+          <span class="eyebrow">For the facilitator</span>
+          <dl>
+            <dt><code>python3 menu.py</code></dt><dd>Chess display, joystick and speaker menu. Run from <code>chessproj/</code> as the normal user, not sudo.</dd>
+            <dt><code>python3 openings_server.py</code></dt><dd>Phone explorer. Stop <code>menu.py</code> first, because only one program can drive the lights.</dd>
+            <dt><code>python3 pisim.py menu.py</code></dt><dd>Same thing on a laptop, with no Pi needed (no Bluetooth).</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">Colours, timings and sounds on this page are taken from <code>panel.py</code>, <code>menu.py</code> and <code>sound.py</code>, so the demos match the real panel. On the Pi the speaker search takes 12&nbsp;s; the simulator shortens it to 3&nbsp;s.</div>
+</footer>
+
+<script>
+"use strict";
+/* chess:start (shared with the node self-check) */
+const PC = {
+  P: [140, 100, 55], N: [255, 100, 0], B: [255, 215, 4], R: [230, 20, 20], Q: [255, 175, 120], K: [255, 55, 140],
+  p: [40, 55, 115], n: [192, 209, 0], b: [30, 200, 85], r: [45, 55, 255], q: [0, 228, 217], k: [190, 70, 255],
+};
+const START = expand("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR");
+
+function expand(fen) {
+  const b = [];
+  for (const ch of fen.split(" ")[0].replace(/\//g, "")) {
+    if (/\d/.test(ch)) for (let i = 0; i < +ch; i++) b.push(".");
+    else b.push(ch);
+  }
+  return b;
+}
+const isWhite = ch => ch !== "." && ch === ch.toUpperCase();
+const sqi = n => (8 - +n[1]) * 8 + n.charCodeAt(0) - 97;
+
+function place(spec) {
+  const b = Array(64).fill(".");
+  for (const s of spec.split(" ")) b[sqi(s.slice(1))] = s[0];
+  return b;
+}
+
+// Plays a move given as "e2e4" (or "b7b8q"), including castling and en passant.
+function apply(board, uci) {
+  const b = board.slice(), f = sqi(uci.slice(0, 2)), t = sqi(uci.slice(2, 4)), p = b[f];
+  if ((p === "P" || p === "p") && f % 8 !== t % 8 && b[t] === ".") b[t + (p === "P" ? 8 : -8)] = ".";
+  b[t] = uci[4] ? (p === "P" ? uci[4].toUpperCase() : uci[4]) : p;
+  b[f] = ".";
+  if ((p === "K" || p === "k") && Math.abs(f % 8 - t % 8) === 2) {
+    const row = t - t % 8, [rf, rt] = t % 8 === 6 ? [7, 5] : [0, 3];
+    b[row + rt] = b[row + rf]; b[row + rf] = ".";
+  }
+  return { board: b, move: [f, t] };
+}
+
+function capturedPiece(old, [f, t]) {
+  const moved = old[f];
+  if (old[t] !== "." && isWhite(old[t]) !== isWhite(moved)) return old[t];
+  if ((moved === "P" || moved === "p") && f % 8 !== t % 8) return moved === "P" ? "p" : "P";
+  return null;
+}
+function kingSq(b, white) { const i = b.indexOf(white ? "K" : "k"); return i < 0 ? null : i; }
+
+function attacked(b, idx, byWhite) {
+  const row = idx >> 3, col = idx & 7;
+  const at = (r, c) => (r >= 0 && r < 8 && c >= 0 && c < 8) ? b[r * 8 + c] : null;
+  const pr = byWhite ? row + 1 : row - 1;
+  for (const dc of [-1, 1]) if (at(pr, col + dc) === (byWhite ? "P" : "p")) return true;
+  const kn = byWhite ? "N" : "n";
+  for (const [dr, dc] of [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]) if (at(row + dr, col + dc) === kn) return true;
+  const kg = byWhite ? "K" : "k";
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if ((dr || dc) && at(row + dr, col + dc) === kg) return true;
+  const [bi, ro, qu] = byWhite ? ["B", "R", "Q"] : ["b", "r", "q"];
+  const rays = (dirs, hit) => dirs.some(([dr, dc]) => {
+    let r = row + dr, c = col + dc;
+    while (r >= 0 && r < 8 && c >= 0 && c < 8) {
+      const ch = at(r, c);
+      if (ch !== ".") return hit.includes(ch);
+      r += dr; c += dc;
+    }
+    return false;
+  });
+  return rays([[-1, -1], [-1, 1], [1, -1], [1, 1]], [bi, qu]) || rays([[-1, 0], [1, 0], [0, -1], [0, 1]], [ro, qu]);
+}
+function inCheck(b, white) { const i = kingSq(b, white); return i !== null && attacked(b, i, !white); }
+
+function pathBetween(f, t) {
+  const fr = f >> 3, fc = f & 7, tr = t >> 3, tc = t & 7, dr = tr - fr, dc = tc - fc;
+  if (dr && dc && Math.abs(dr) !== Math.abs(dc)) return [];
+  const sr = Math.sign(dr), sc_ = Math.sign(dc), out = [];
+  for (let k = 1; k < Math.max(Math.abs(dr), Math.abs(dc)); k++) out.push((fr + sr * k) * 8 + fc + sc_ * k);
+  return out;
+}
+
+function line(ucis, from = START) { let b = from; for (const u of ucis) b = apply(b, u).board; return b; }
+
+// Morphy vs Duke Karl / Count Isouard, Paris 1858 (the Opera Game)
+const OPERA = "e2e4 e7e5 g1f3 d7d6 d2d4 c8g4 d4e5 g4f3 d1f3 d6e5 f1c4 g8f6 f3b3 d8e7 b1c3 c7c6 c1g5 b7b5 c3b5 c6b5 c4b5 b8d7 e1c1 a8d8 d1d7 d8d7 h1d1 e7e6 b5d7 f6d7 b3b8 d7b8 d1d8".split(" ");
+const ITALIAN = "e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6 e1g1 e8g8".split(" ");
+/* chess:end */
+
+// ---------------------------------------------------------------- LED drawing
+const OFF = [0, 0, 0], LIGHT_SQ = [26, 26, 28], WHITE = [255, 255, 255], RED = [255, 0, 0];
+const STATUS = { connecting: [0, 90, 255], waiting: [0, 200, 60], offline: [255, 0, 0], searching: [0, 60, 255] };
+const CANCEL = Symbol("cancel");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let paused = reduced;
+const matrices = [];
+
+const io = new IntersectionObserver(es => es.forEach(e => {
+  const m = e.target._m; m.visible = e.isIntersecting; m.wake();
+}), { rootMargin: "120px" });
+
+// LEDs look brighter to the eye at low power than the same RGB value does on a screen.
+const gam = v => Math.round(255 * Math.pow(v / 255, 0.75));
+
+class Matrix {
+  constructor(canvas, { audible = false } = {}) {
+    this.c = canvas; this.ctx = canvas.getContext("2d"); canvas._m = this;
+    this.px = Array(64).fill(OFF); this.B = 0.6; this.tok = 0; this.visible = true;
+    this.waiters = []; this.audible = audible;
+    new ResizeObserver(() => this.resize()).observe(canvas);
+    io.observe(canvas); matrices.push(this);
+  }
+  resize() {
+    const w = this.c.getBoundingClientRect().width, d = window.devicePixelRatio || 1;
+    this.c.width = this.c.height = Math.max(1, Math.round(w * d));
+    this.draw();
+  }
+  set(px) { this.px = px; this.draw(); }
+  draw() {
+    const { ctx } = this, W = this.c.width; if (W < 2) return;
+    ctx.clearRect(0, 0, W, W);
+    const pad = W * 0.03, cell = (W - 2 * pad) / 8, s = cell * 0.74, r = s * 0.16;
+    ctx.globalCompositeOperation = "source-over";
+    for (let i = 0; i < 64; i++) {
+      const x = pad + (i & 7) * cell + (cell - s) / 2, y = pad + (i >> 3) * cell + (cell - s) / 2;
+      const [R, G, B] = this.px[i], lit = Math.max(R, G, B) > 0;
+      ctx.fillStyle = lit ? `rgb(${Math.max(24, gam(R))},${Math.max(25, gam(G))},${Math.max(31, gam(B))})` : "#181920";
+      ctx.beginPath(); ctx.roundRect(x, y, s, s, r); ctx.fill();
+    }
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 64; i++) {
+      const [R, G, B] = this.px[i], lum = Math.max(R, G, B) / 255;
+      if (lum < 0.2) continue;
+      const cx = pad + (i & 7) * cell + cell / 2, cy = pad + (i >> 3) * cell + cell / 2;
+      const g = ctx.createRadialGradient(cx, cy, s * 0.2, cx, cy, cell * 0.95);
+      g.addColorStop(0, `rgba(${gam(R)},${gam(G)},${gam(B)},${0.42 * lum})`);
+      g.addColorStop(1, `rgba(${gam(R)},${gam(G)},${gam(B)},0)`);
+      ctx.fillStyle = g; ctx.fillRect(cx - cell, cy - cell, cell * 2, cell * 2);
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+  wake() { if (!paused && this.visible) this.waiters.splice(0).forEach(f => f()); }
+  async sleep(ms) {
+    const t = this.tok;
+    await new Promise(r => setTimeout(r, ms));
+    if (paused || !this.visible) await new Promise(r => this.waiters.push(r));
+    if (t !== this.tok) throw CANCEL;
+  }
+  run(fn) { const t = ++this.tok; this.waiters.splice(0).forEach(f => f()); fn().catch(e => { if (e !== CANCEL) console.error(e); }); return t; }
+  loop(fn) { return this.run(async () => { for (;;) await fn(); }); }
+  play(name) { if (this.audible && simSound) playSound(name); }
+}
+
+// ---------------------------------------------------------------- panel.py, ported
+const clampByte = v => Math.max(0, Math.min(255, Math.trunc(v)));
+const sc = (m, rgb) => rgb.map(c => clampByte(c * m.B));
+const mix = (a, b, t) => a.map((x, i) => Math.trunc(x + (b[i] - x) * t));
+const boardPx = (m, b) => b.map((ch, i) => sc(m, ch === "." ? (((i >> 3) + (i & 7)) % 2 === 0 ? LIGHT_SQ : OFF) : PC[ch]));
+
+async function crossfade(m, a, b, ms, steps = 8) {
+  for (let k = 1; k <= steps; k++) { m.set(a.map((p, i) => mix(p, b[i], k / steps))); await m.sleep(ms / steps); }
+}
+async function pulse(m, px, idx, colour, pulses, ms) {
+  const steps = 10, tgt = sc(m, colour);
+  for (let k = 0; k < pulses * steps; k++) {
+    const t = (1 - Math.cos(2 * Math.PI * k / steps)) / 2, f = px.slice();
+    for (const i of idx) f[i] = mix(px[i], tgt, t);
+    m.set(f); await m.sleep(ms / (pulses * steps));
+  }
+  m.set(px);
+}
+async function slide(m, oldp, newp, f, t) {
+  const col = newp[t];
+  for (const sq of pathBetween(f, t)) { const fr = newp.slice(); fr[t] = oldp[t]; fr[sq] = col; m.set(fr); await m.sleep(35); }
+  for (const x of [0, 0.35, 0.7, 1]) { const fr = newp.slice(); fr[t] = mix(sc(m, WHITE), col, x); m.set(fr); await m.sleep(35); }
+}
+async function shatter(m, px, idx, cap) {
+  const row = idx >> 3, col = idx & 7, ring = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++)
+    if ((dr || dc) && row + dr >= 0 && row + dr < 8 && col + dc >= 0 && col + dc < 8) ring.push((row + dr) * 8 + col + dc);
+  const colour = sc(m, PC[cap]), steps = 6;
+  for (let k = 0; k <= steps; k++) {
+    const fr = px.slice();
+    for (const i of ring) fr[i] = mix(colour, px[i], 0.2 + 0.8 * k / steps);
+    m.set(fr); await m.sleep(450 / steps);
+  }
+}
+async function showMove(m, oldB, b, [f, t]) {
+  const whiteNext = !isWhite(oldB[f]);
+  const oldp = boardPx(m, oldB), px = boardPx(m, b), cap = capturedPiece(oldB, [f, t]), check = inCheck(b, whiteNext), moved = oldB[f];
+  if (check) m.play("check");
+  else if ((moved === "P" || moved === "p") && b[t] !== "P" && b[t] !== "p") m.play("promote");
+  else if (cap) m.play("capture");
+  else if ((moved === "K" || moved === "k") && Math.abs(f % 8 - t % 8) > 1) m.play("castle");
+  else m.play("move");
+  await slide(m, oldp, px, f, t);
+  if (cap) await shatter(m, px, t, cap);
+  if (check) await pulse(m, px, [kingSq(b, whiteNext)], WHITE, 2, 700);
+  m.set(px);
+}
+async function step(m, b, uci, after = 650) { const r = apply(b, uci); await showMove(m, b, r.board, r.move); await m.sleep(after); return r.board; }
+async function reveal(m, b) {
+  const tgt = boardPx(m, b); m.play("start");
+  await crossfade(m, m.px.slice(), Array(64).fill(OFF), 250);
+  const fr = Array(64).fill(OFF);
+  for (let ring = 0; ring < 4; ring++) {
+    for (const row of [ring, 7 - ring]) for (let c = 0; c < 8; c++) fr[row * 8 + c] = tgt[row * 8 + c];
+    m.set(fr.slice()); await m.sleep(90);
+  }
+}
+async function gameOver(m, b, status, winner, hold = 6000) {
+  const px = boardPx(m, b); m.set(px);
+  if (winner) {
+    m.play(status === "mate" ? "mate" : "win");
+    const loserWhite = winner === "black", L = kingSq(b, loserWhite);
+    const [n, ms] = status === "mate" ? [4, 1600] : [2, 1000];
+    if (L !== null) await pulse(m, px, [L], RED, n, ms);
+    const fin = px.slice();
+    b.forEach((ch, i) => { if (ch !== "." && isWhite(ch) === loserWhite) fin[i] = mix(px[i], OFF, 0.75); });
+    if (L !== null) fin[L] = sc(m, RED);
+    await crossfade(m, px, fin, 600);
+  } else {
+    m.play("draw");
+    await pulse(m, px, [kingSq(b, true), kingSq(b, false)].filter(x => x !== null), WHITE, 3, 1200);
+  }
+  await m.sleep(hold);
+}
+
+const BORDER = [...Array(8).keys(), ...[1, 2, 3, 4, 5, 6, 7].map(r => r * 8 + 7), 62, 61, 60, 59, 58, 57, 56, ...[6, 5, 4, 3, 2, 1].map(r => r * 8)];
+const CENTRE = [27, 28, 35, 36];
+const CROSS = [...Array(64).keys()].filter(i => (i >> 3) === (i & 7) || (i >> 3) + (i & 7) === 7);
+function statusFrame(m, kind, s) {
+  const px = Array(64).fill(OFF), lit = (c, l) => sc(m, c.map(v => v * l));
+  if (kind === "connecting") BORDER.forEach((i, k) => { const behind = (((s - k) % 28) + 28) % 28; px[i] = lit(STATUS.connecting, Math.max(0.2, 1 - behind * 0.25)); });
+  else if (kind === "waiting") {
+    BORDER.forEach(i => px[i] = lit(STATUS.waiting, 0.25));
+    const br = (1 - Math.cos(2 * Math.PI * s / 25)) / 2;
+    CENTRE.forEach(i => px[i] = lit(STATUS.waiting, 0.15 + 0.85 * br));
+  } else if (kind === "offline") { const l = s % 10 < 5 ? 1 : 0.25; CROSS.forEach(i => px[i] = lit(STATUS.offline, l)); }
+  else if (kind === "searching") {
+    const front = (s % 20) / 5;
+    for (let i = 0; i < 64; i++) {
+      const ring = Math.max(Math.abs((i >> 3) - 3.5), Math.abs((i & 7) - 3.5)) - 0.5;
+      px[i] = lit(STATUS.searching, Math.max(0.08, 1 - Math.abs(ring - front) * 0.7));
+    }
+  }
+  return px;
+}
+async function statusFor(m, kind, ms = Infinity) {
+  if (kind === "offline") m.play("offline");
+  const end = performance.now() + ms;
+  while (performance.now() < end) { m.set(statusFrame(m, kind, Math.floor(performance.now() / 100))); await m.sleep(100); }
+}
+
+// ---------------------------------------------------------------- bluetooth_speakers.py scrolling text, ported
+const FONT_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-?:. ";
+const FONT_ROWS = ["010/101/111/101/101", "110/101/110/101/110", "011/100/100/100/011", "110/101/101/101/110", "111/100/110/100/111", "111/100/110/100/100", "011/100/101/101/011", "101/101/111/101/101", "111/010/010/010/111", "001/001/001/101/010", "101/101/110/101/101", "100/100/100/100/111", "101/111/111/101/101", "101/111/111/111/101", "010/101/101/101/010", "110/101/110/100/100", "010/101/101/111/011", "110/101/110/101/101", "011/100/010/001/110", "111/010/010/010/010", "101/101/101/101/111", "101/101/101/101/010", "101/101/111/111/101", "101/101/010/101/101", "101/101/010/010/010", "111/001/010/100/111", "111/101/101/101/111", "010/110/010/010/111", "110/001/010/100/111", "110/001/010/001/110", "101/101/111/001/001", "111/100/110/001/110", "011/100/111/101/111", "111/001/010/010/010", "111/101/111/101/111", "111/101/111/001/110", "000/000/111/000/000", "110/001/010/000/010", "000/010/000/010/000", "000/000/000/000/010", "000/000/000/000/000"];
+const FONT = Object.fromEntries([...FONT_CHARS].map((c, i) => [c, FONT_ROWS[i]]));
+function columns(text) {
+  const out = Array.from({ length: 8 }, () => [0, 0, 0, 0, 0]);
+  for (const ch of text.toUpperCase()) {
+    const rows = (FONT[ch] || FONT["?"]).split("/");
+    for (let x = 0; x < 3; x++) out.push([0, 1, 2, 3, 4].map(y => +rows[y][x]));
+    out.push([0, 0, 0, 0, 0]);
+  }
+  for (let i = 0; i < 8; i++) out.push([0, 0, 0, 0, 0]);
+  return out;
+}
+async function pick(m, labels, colour = [0, 100, 180], timeoutMs = Infinity, events = null, onChange = null) {
+  let sel = 0, off = 0, strip = columns(labels[0]), next = 0;
+  const start = performance.now();
+  if (events) events.length = 0;   // discard presses made during scan/connect
+  while (performance.now() - start < timeoutMs) {
+    while (events && events.length) {
+      const d = events.shift();
+      if (d === "middle") return sel;
+      if (d === "up" || d === "down") {
+        sel = (sel + (d === "down" ? 1 : -1) + labels.length) % labels.length;
+        strip = columns(labels[sel]); off = 0; next = 0;
+        onChange && onChange(sel);
+      }
+    }
+    const now = performance.now();
+    if (now >= next) {
+      const px = Array(64).fill(OFF), c = sc(m, colour);
+      for (let x = 0; x < 8; x++) for (let y = 0; y < 5; y++) if (strip[off + x][y]) px[(y + 1) * 8 + x] = c;
+      m.set(px); off = (off + 1) % (strip.length - 7); next = now + 80;
+    }
+    await m.sleep(20);
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- sound.py, ported to Web Audio
+const RATE = 22050, VOLUME = 0.5;
+function tone(freq, seconds, decay = 6, noise = 0) {
+  const n = Math.floor(RATE * seconds), out = new Array(n);
+  for (let i = 0; i < n; i++)
+    out[i] = (Math.sin(2 * Math.PI * freq * i / RATE) * (1 - noise) + (Math.random() * 2 - 1) * noise) * Math.min(1, i / 60) * Math.exp(-decay * i / n);
+  return out;
+}
+const silence = n => new Array(n).fill(0);
+const notes = (...parts) => parts.flatMap(([f, s]) => [...tone(f, s, 3), ...silence(Math.floor(RATE * 0.02))]);
+const SOUNDS = {
+  move: () => tone(520, 0.07, 9),
+  capture: () => tone(180, 0.16, 7, 0.35),
+  castle: () => [...tone(520, 0.07, 9), ...silence(1500), ...tone(440, 0.07, 9)],
+  check: () => notes([988, 0.08], [988, 0.08]),
+  promote: () => notes([523, 0.06], [659, 0.06], [784, 0.06], [1047, 0.14]),
+  start: () => notes([392, 0.1], [523, 0.1], [659, 0.18]),
+  mate: () => notes([523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.45]),
+  win: () => notes([659, 0.14], [784, 0.3]),
+  draw: () => notes([523, 0.2], [523, 0.3]),
+  offline: () => notes([330, 0.15], [220, 0.3]),
+};
+let audio = null;
+const buffers = {};
+function playSound(name) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+    if (!buffers[name]) {
+      const d = SOUNDS[name](), buf = audio.createBuffer(1, d.length, RATE), ch = buf.getChannelData(0);
+      d.forEach((v, i) => ch[i] = Math.max(-1, Math.min(1, v)) * VOLUME);
+      buffers[name] = buf;
+    }
+    const src = audio.createBufferSource(); src.buffer = buffers[name]; src.connect(audio.destination); src.start();
+  } catch (e) { /* sound is a nice-to-have, as on the Pi */ }
+}
+
+// ---------------------------------------------------------------- icons
+const ICON_PLAY = '<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z"/></svg>';
+
+// ---------------------------------------------------------------- legend
+const NAMES = { P: "Pawn", N: "Knight", B: "Bishop", R: "Rook", Q: "Queen", K: "King" };
+const COLOUR_WORDS = { P: "dim brown", N: "orange", B: "gold", R: "red", Q: "peach", K: "pink", p: "dim slate", n: "yellow-green", b: "green", r: "blue", q: "cyan", k: "purple" };
+const legend = new Matrix(document.getElementById("legendLed"));
+legend.set(boardPx(legend, START));
+let legendLock = null;
+function highlight(ch) {
+  const px = boardPx(legend, START);
+  legend.set(ch ? px.map((p, i) => START[i] === ch || START[i] === "." ? p : mix(p, OFF, 0.85)) : px);
+  document.querySelectorAll(".pieces button").forEach(b => b.classList.toggle("on", b.dataset.p === ch));
+}
+for (const [listId, upper] of [["whiteList", true], ["blackList", false]]) {
+  const ul = document.getElementById(listId);
+  for (const P of "PNBRQK") {
+    const ch = upper ? P : P.toLowerCase(), [r, g, b] = PC[ch];
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button" data-p="${ch}" aria-pressed="false"><span class="dot" style="--c: rgb(${gam(r)},${gam(g)},${gam(b)})"></span><span class="nm">${NAMES[P]}</span><span class="cw">${COLOUR_WORDS[ch]}</span></button>`;
+    const btn = li.firstChild;
+    btn.addEventListener("pointerenter", () => { if (!legendLock) highlight(ch); });
+    btn.addEventListener("pointerleave", () => { if (!legendLock) highlight(null); });
+    btn.addEventListener("focus", () => { if (!legendLock) highlight(ch); });
+    btn.addEventListener("blur", () => { if (!legendLock) highlight(null); });
+    btn.addEventListener("click", () => {
+      legendLock = legendLock === ch ? null : ch;
+      document.querySelectorAll(".pieces button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === legendLock)));
+      highlight(legendLock || ch);
+    });
+    ul.appendChild(li);
+  }
+}
+
+// ---------------------------------------------------------------- cards
+function makeCard(host, { title, body, sound, soundLabel, label, demo, tag }) {
+  const card = document.createElement("article");
+  card.className = "card";
+  card.innerHTML = `<div class="plate"><canvas class="led" role="img" aria-label="${label}"></canvas></div>
+    <h3>${tag ? `<span class="tag">${tag}</span><br>` : ""}${title}</h3><p>${body}</p>` +
+    (sound ? `<div class="sound"><span>Sound: <span class="mono">${soundLabel}</span></span><button class="play" type="button" aria-label="Play the ${title.toLowerCase()} sound">${ICON_PLAY}</button></div>` : "");
+  host.appendChild(card);
+  if (sound) card.querySelector(".play").addEventListener("click", () => playSound(sound));
+  const m = new Matrix(card.querySelector("canvas"));
+  m.loop(() => demo(m));
+}
+
+const EVENTS = [
+  { title: "Move", sound: "move", soundLabel: "soft tock", label: "A pawn and a knight move: each glides, flashes white and settles",
+    body: "The piece glides square by square, lands with a white flash, then settles into its colour. Knights jump straight to the flash. Castling plays two tocks.",
+    demo: async m => {
+      let b = START; m.set(boardPx(m, b)); await m.sleep(900);
+      for (const u of ["e2e4", "e7e5", "g1f3", "b8c6"]) b = await step(m, b, u, 700);
+      await m.sleep(900); await crossfade(m, m.px, boardPx(m, START), 300);
+    } },
+  { title: "Capture", sound: "capture", soundLabel: "gritty thud", label: "A white bishop takes a black knight and green-yellow light bursts around the square",
+    body: "The taken piece's colour bursts onto the squares around it and fades. Here a gold White bishop takes a yellow-green Black knight.",
+    demo: async m => {
+      const b = place("Kg1 Pf2 Pg2 Ph2 Bc4 kh8 pg7 ph7 nf7 pa6");
+      m.set(boardPx(m, b)); await m.sleep(1100); await step(m, b, "c4f7", 1700);
+    } },
+  { title: "Check", sound: "check", soundLabel: "two sharp beeps", label: "A white queen gives check and the black king pulses white twice",
+    body: "The king in check swells to white twice. Look for the pulse to see whose king is under attack.",
+    demo: async m => {
+      const b = place("Ke1 Qd1 Pd2 Pe4 Pf2 Pg2 Ph2 ke8 pd7 pe7 pg7 ph7 nb8 bc8");
+      m.set(boardPx(m, b)); await m.sleep(1100); await step(m, b, "d1h5", 1700);
+    } },
+  { title: "Promotion", sound: "promote", soundLabel: "rising four notes", label: "A white pawn reaches the last row and turns into a peach-coloured queen",
+    body: "A pawn that reaches the far side lands as its new piece, so its colour changes. Here dim brown becomes the White queen's peach.",
+    demo: async m => {
+      const b = place("Kg1 Pb7 Pg2 kh6 pg6");
+      m.set(boardPx(m, b)); await m.sleep(1200); await step(m, b, "b7b8q", 1800);
+    } },
+  { title: "Checkmate", sound: "mate", soundLabel: "four-note fanfare", label: "Scholar's Mate: the queen takes on f7, the black king pulses red four times and Black's pieces dim",
+    body: "The losing king pulses red four slow times. Then the loser's pieces dim and their king stays red. The final position stays up for 6 seconds.",
+    demo: async m => {
+      const b = line(["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6"]);
+      m.set(boardPx(m, b)); await m.sleep(1100);
+      const after = await step(m, b, "h5f7", 500);
+      await gameOver(m, after, "mate", "white", 3200);
+    } },
+  { title: "Resign or time out", sound: "win", soundLabel: "two rising notes", label: "White resigns: the white king pulses red twice and White's pieces dim",
+    body: "The same ending, but faster: two quick red pulses on the loser's king. Here White resigns, so the warm pieces dim.",
+    demo: async m => {
+      const b = line(ITALIAN);
+      m.set(boardPx(m, b)); await m.sleep(1300);
+      await gameOver(m, b, "resign", "black", 3000);
+    } },
+  { title: "Draw", sound: "draw", soundLabel: "same note twice", label: "A draw: both kings pulse white three times",
+    body: "Nobody wins, so both kings pulse white three times. This covers stalemate and agreed draws.",
+    demo: async m => {
+      const b = place("Kd3 Pe4 Pa4 kd6 pe5 pa5");
+      m.set(boardPx(m, b)); await m.sleep(1100);
+      await gameOver(m, b, "draw", null, 2400);
+    } },
+  { title: "New game", sound: "start", soundLabel: "three-note chime", label: "The board fades to black, then rows of pieces deal in from the top and bottom toward the middle",
+    body: "The old game fades to black, then the new position deals in row by row from both edges toward the middle.",
+    demo: async m => {
+      m.set(boardPx(m, line(ITALIAN))); await m.sleep(1400);
+      await reveal(m, START); await m.sleep(2000);
+    } },
+];
+const eventHost = document.getElementById("eventCards");
+EVENTS.forEach(e => makeCard(eventHost, e));
+
+const STATUSES = [
+  { title: "Connecting", tag: "Blue comet", label: "A blue light circles the border like a comet",
+    body: "Reaching Lichess. You'll see it at start-up and for a moment after switching modes.", demo: m => statusFor(m, "connecting") },
+  { title: "Waiting for a game", tag: "Green ring", label: "A dim green border with a centre that slowly breathes",
+    body: "Online, but nobody is playing on our account. Only in Our game mode. It picks up a game within 5 seconds of it starting.", demo: m => statusFor(m, "waiting") },
+  { title: "Offline", tag: "Red X", sound: "offline", soundLabel: "falling two notes", label: "A red X that blinks",
+    body: "The last request to Lichess failed. The panel retries by itself every few seconds. Tell us if it stays up.", demo: m => statusFor(m, "offline") },
+  { title: "Searching for speakers", tag: "Blue ripples", label: "Blue rings ripple out from the centre",
+    body: "Looking for Bluetooth speakers nearby. It takes about 12 seconds, then the list appears.", demo: m => statusFor(m, "searching") },
+];
+const statusHost = document.getElementById("statusCards");
+STATUSES.forEach(s => makeCard(statusHost, s));
+
+// Example speaker names, as they would scroll on the panel.
+const SPEAKERS = [{ name: "BOOMBOX", address: "4C:87:5D:2E:3A:7F" }, { name: "DESK SPEAKER", address: "08:EB:ED:41:91:0C" }];
+const speakerLabels = () => SPEAKERS.map((s, i) => `${i + 1}. ${s.name} ${s.address.slice(-5)}`);
+const FLOW = [
+  { title: "Search", label: "Blue ripples while the Pi searches for speakers",
+    body: "Click the joystick in. Blue ripples show for about 12 seconds while the Pi looks around.", demo: m => statusFor(m, "searching") },
+  { title: "Choose", label: "A speaker name scrolls across the panel in blue",
+    body: "Names scroll in blue, one at a time, with a number and the end of the speaker's address. Up and down move through the list.",
+    demo: async m => { for (const l of speakerLabels()) await pick(m, [l], [0, 100, 180], 5200); } },
+  { title: "Connect", label: "A blue comet circles while the speaker connects",
+    body: "Click to pick the one on screen. The blue comet circles while it pairs and connects, which can take up to a minute.", demo: m => statusFor(m, "connecting") },
+  { title: "Listen", label: "CONNECTED and the speaker name scroll across in green",
+    body: "Green CONNECTED and the name scroll by, the speaker plays a three-note chime, and the panel goes back to chess.",
+    demo: m => pick(m, ["CONNECTED BOOMBOX"], [0, 160, 0], 6000) },
+];
+const flowHost = document.getElementById("flowCards");
+FLOW.forEach(f => makeCard(flowHost, f));
+
+// ---------------------------------------------------------------- explorer (openings_server.py style)
+const explorer = new Matrix(document.getElementById("explorerLed"));
+const FLASH_FROM = [70, 70, 60];
+explorer.loop(async () => {
+  const m = explorer, delay = 1200;
+  let b = START; m.set(boardPx(m, b)); await m.sleep(delay);
+  for (const u of ITALIAN) {
+    const r = apply(b, u), [f, t] = r.move, px = boardPx(m, r.board);
+    if (r.board[f] === ".") px[f] = sc(m, FLASH_FROM);
+    px[t] = sc(m, WHITE);
+    m.set(px); await m.sleep(350);
+    m.set(boardPx(m, r.board)); await m.sleep(delay - 350);
+    b = r.board;
+  }
+  await m.sleep(1500);
+});
+
+// ---------------------------------------------------------------- simulator (menu.py)
+let simSound = false;
+const sim = { m: new Matrix(document.getElementById("simLed"), { audible: true }), mode: 0, screen: "chess", bt: [], holdT: null };
+const $ = id => document.getElementById(id);
+const say = html => { $("simNow").innerHTML = html; };
+function refresh() {
+  $("modeTv").classList.toggle("on", sim.mode === 0);
+  $("modeOurs").classList.toggle("on", sim.mode === 1);
+  $("brightBar").style.width = `${sim.m.B * 100}%`;
+  $("brightVal").textContent = `${Math.round(sim.m.B * 100)}%`;
+}
+
+async function tvLoop() {
+  const m = sim.m;
+  say("<strong>Lichess TV.</strong> Connecting to Lichess…");
+  await statusFor(m, "connecting", 1400);
+  for (;;) {
+    let b = START;
+    say("<strong>Lichess TV.</strong> A new game deals in.");
+    await reveal(m, b); await m.sleep(700);
+    say("<strong>Lichess TV.</strong> Example game: Morphy's Opera Game, Paris 1858.");
+    for (const u of OPERA) b = await step(m, b, u, 800);
+    await m.sleep(500);
+    say("<strong>Lichess TV.</strong> Checkmate. White wins, so Black's pieces dim.");
+    await gameOver(m, b, "mate", "white", 6000);
+  }
+}
+async function followLoop() {
+  say("<strong>Our game.</strong> Connecting to Lichess…");
+  await statusFor(sim.m, "connecting", 1500);
+  say("<strong>Our game.</strong> Waiting for <span class=\"mono\">datavis</span> to start a game.");
+  await statusFor(sim.m, "waiting");
+}
+async function btLoop() {
+  const m = sim.m;
+  for (;;) {
+    say("<strong>Speakers.</strong> Searching nearby…");
+    await statusFor(m, "searching", 3000);
+    const labels = [...speakerLabels(), "RESCAN", "BACK"];
+    const hint = i => say(`<strong>Speakers.</strong> Showing ${i + 1} of ${labels.length}: <span class="mono">${labels[i]}</span>. Up/down to move, click to choose.`);
+    hint(0);
+    const choice = await pick(m, labels, [0, 100, 180], Infinity, sim.bt, hint);
+    if (choice === SPEAKERS.length) continue;
+    if (choice === SPEAKERS.length + 1) return startChess();
+    const sp = SPEAKERS[choice];
+    say(`<strong>Speakers.</strong> Connecting to ${sp.name.toLowerCase()}…`);
+    await statusFor(m, "connecting", 2200);
+    m.play("start");
+    say(`<strong>Speakers.</strong> Connected. Back to chess in a moment.`);
+    m.set(Array(64).fill(OFF));
+    await pick(m, ["CONNECTED " + sp.name], [0, 160, 0], 4000);
+    return startChess();
+  }
+}
+function startChess() { sim.screen = "chess"; sim.bt.length = 0; sim.m.run(sim.mode === 0 ? tvLoop : followLoop); refresh(); }
+function openBt() { sim.screen = "bt"; sim.m.run(btLoop); }
+function quit() {
+  sim.holdT = null; sim.screen = "off";
+  $("sim").querySelector(".mid").classList.remove("holding");
+  sim.m.run(async () => sim.m.set(Array(64).fill(OFF)));
+  say("<strong>Program stopped</strong> after a 2-second hold. On the Pi the facilitator restarts it. Here, click the joystick to start again.");
+}
+
+function hit(dir) {
+  const b = $("sim").querySelector(`[data-dir="${dir}"]`);
+  b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 120);
+}
+function press(dir) {
+  hit(dir);
+  if (sim.screen === "off") { if (dir === "middle") startChess(); return; }
+  if (sim.screen === "bt") { if (dir !== "left" && dir !== "right") sim.bt.push(dir); return; }
+  if (dir === "left" || dir === "right") { sim.mode = (sim.mode + 1) % 2; startChess(); }
+  else if (dir === "up") { sim.m.B = Math.min(1, +(sim.m.B + 0.15).toFixed(2)); refresh(); }
+  else if (dir === "down") { sim.m.B = Math.max(0.15, +(sim.m.B - 0.15).toFixed(2)); refresh(); }
+  else if (dir === "middle") {
+    // as in menu.py: a click opens Bluetooth on release, so a long hold can mean quit instead
+    clearTimeout(sim.holdT);
+    sim.holdT = setTimeout(quit, 2000);
+    $("sim").querySelector(".mid").classList.add("holding");
+  }
+}
+function release(dir) {
+  if (dir !== "middle" || !sim.holdT) return;
+  clearTimeout(sim.holdT); sim.holdT = null;
+  $("sim").querySelector(".mid").classList.remove("holding");
+  if (sim.screen === "chess") openBt();
+}
+
+const simEl = $("sim");
+simEl.querySelectorAll(".stick button").forEach(b => {
+  const dir = b.dataset.dir;
+  b.addEventListener("contextmenu", e => e.preventDefault());
+  b.addEventListener("pointerdown", e => { e.preventDefault(); simEl.focus({ preventScroll: true }); press(dir); });
+  if (dir === "middle") ["pointerup", "pointerleave", "pointercancel"].forEach(t => b.addEventListener(t, () => release("middle")));
+});
+const KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Enter: "middle", " ": "middle" };
+simEl.addEventListener("keydown", e => {
+  if (e.target.closest("[data-own-keys]")) return;
+  const dir = KEYS[e.key]; if (!dir) return;
+  e.preventDefault();
+  if (!e.repeat) press(dir);
+});
+simEl.addEventListener("keyup", e => {
+  if (e.target.closest("[data-own-keys]")) return;
+  if (KEYS[e.key] === "middle") { e.preventDefault(); release("middle"); }
+});
+simEl.addEventListener("focusin", () => simEl.classList.add("has-focus"));
+simEl.addEventListener("focusout", () => simEl.classList.remove("has-focus"));
+$("simSound").addEventListener("click", e => {
+  simSound = !simSound;
+  e.currentTarget.setAttribute("aria-pressed", String(simSound));
+  e.currentTarget.querySelector("span").textContent = simSound ? "Sound on" : "Sound off";
+  if (simSound) playSound("move");
+});
+startChess();
+
+// ---------------------------------------------------------------- page controls
+const pauseBtn = $("pauseBtn");
+function setPaused(p) {
+  paused = p;
+  pauseBtn.setAttribute("aria-pressed", String(p));
+  pauseBtn.querySelector("span").textContent = p ? "Play animations" : "Pause animations";
+  pauseBtn.querySelector("svg").innerHTML = p ? '<path d="M2 1l9 5-9 5z"/>' : '<rect x="2" y="1" width="3" height="10" rx="1"/><rect x="7" y="1" width="3" height="10" rx="1"/>';
+  matrices.forEach(m => m.wake());
+}
+pauseBtn.addEventListener("click", () => setPaused(!paused));
+setPaused(paused);
+
+$("copyAddr").addEventListener("click", async e => {
+  const btn = e.currentTarget, text = $("addr").textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
+  catch { const r = document.createRange(); r.selectNodeContents($("addr")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected, press copy"; }
+  setTimeout(() => btn.textContent = "Copy", 1800);
+});
+
+// self-check: the Opera Game ends with Black's king in check (mate), and Scholar's Mate too
+console.assert(inCheck(line(OPERA), false), "Opera Game should end in check");
+console.assert(inCheck(line(["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6", "h5f7"]), false), "Scholar's Mate should end in check");
+</script>
+
+</body></html>
