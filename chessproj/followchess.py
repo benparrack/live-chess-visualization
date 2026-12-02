@@ -36,6 +36,7 @@ user_index = 0               # which one wins if several are playing at once
 POLL_SECONDS = 5        # how often to ask "is anyone playing (something new)?"
 STREAM_TIMEOUT = 90     # a quiet game stream reconnects after this long
 CATCHUP_GAP = 0.4       # stream lines closer together than this are history
+START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
 
 # ---------------------------------------------------------------- joystick
@@ -110,7 +111,12 @@ def game_id_from_arg(arg):
 def handle_line(data, state, live):
     """Process one line of /api/stream/game. Returns True once the game is over."""
     status = data.get("status", {}).get("name")
-    board = panel.expand_fen(data["fen"]) if "fen" in data else None
+    fen = data.get("fen")
+    if not fen and state.get("board") is None and data.get("variant", {}).get("key") == "standard":
+        # Lichess holds back a live game's last 3 moves, so early on the stream sends
+        # only this info line; show the start position instead of "connecting".
+        fen = START_FEN
+    board = panel.expand_fen(fen) if fen else None
 
     if board:
         old_board = state.get("board")
@@ -119,7 +125,7 @@ def handle_line(data, state, live):
         if old_board is None:
             panel.new_game_reveal(board)
         elif live and move and old_board != board:
-            panel.show_move(old_board, board, move, panel.white_to_move(data["fen"]))
+            panel.show_move(old_board, board, move, panel.white_to_move(fen))
         else:
             # Replaying the game's history: draw it, but don't animate every move.
             panel.render(board)
