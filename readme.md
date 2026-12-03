@@ -4,7 +4,7 @@ Display Lichess games as an 8×8 grid of colored LEDs. You can run the included 
 
 ## Quick start on macOS
 
-You need Python 3 with Tkinter and a desktop session. The simulation uses only Python's standard library; no `pip install`, Sense HAT drivers, API key, or virtual environment is required.
+You need Python 3 with Tkinter and a desktop session. The basic `colorchess.py` simulation uses only Python's standard library; no `pip install`, Sense HAT drivers, API key, or virtual environment is required for that mode. The full menu and openings scripts also need the `chess` package; see the menu setup below.
 
 First check whether Python is already installed:
 
@@ -50,6 +50,31 @@ An 8×8 LED window opens and plays the saved games repeatedly. This mode needs n
 
 See the [Python Tkinter documentation](https://docs.python.org/3/library/tkinter.html) and [Homebrew Python setup](https://formulae.brew.sh/formula/python%403.14).
 
+## Quick start on Raspberry Pi
+
+Install the dependencies system-wide **on the Pi**:
+
+```sh
+sudo apt update
+sudo apt install python3-pip sense-hat
+sudo /usr/bin/python3 -m pip install --break-system-packages chess
+```
+
+The `chess` package supplies the chess rules used by `openings_mode.py` and `openings_server.py`. Because `menu.py` imports the openings mode at startup, it needs this package even when you only want live games. `--break-system-packages` explicitly permits this system-wide pip installation on Raspberry Pi OS Bookworm and newer. Sense HAT and Bluetooth dependencies are installed through `apt`.
+
+If you just installed the Sense HAT drivers, reboot before launching the menu. For Bluetooth speakers, also complete the one-time setup in [chessproj/bluetooth_speakers.md](chessproj/bluetooth_speakers.md).
+
+From `chessproj/` on the Pi (for example, `cd /home/pi/git/live-chess-visualization/chessproj`), check the imports and launch the menu:
+
+```sh
+/usr/bin/python3 -c "import chess; from sense_hat import SenseHat; print('Dependencies OK')"
+/usr/bin/python3 menu.py
+```
+
+Run the menu as your normal Pi user, without `sudo`. No virtual environment or activation is needed on the Pi. On later runs, just use `/usr/bin/python3 menu.py`. To run the standalone openings web server, use `/usr/bin/python3 openings_server.py`.
+
+See the [python-chess installation instructions](https://pypi.org/project/chess/) and [pip's system installation option](https://pip.pypa.io/en/stable/cli/pip_install/#cmdoption-break-system-packages).
+
 ## Watch live games
 
 From `chessproj/`, omit the capture filename:
@@ -62,20 +87,33 @@ This streams Lichess TV over the internet, starting with the blitz channel (bull
 
 To switch between Lichess TV (`colorchess.py`) and following our own live game (`followchess.py`, set the username in `FOLLOW_USERS`) with Left / Right, run the menu instead:
 
+For the simulator, install the menu dependency once from `chessproj/`, then launch with the same environment:
+
 ```sh
-python3 pisim.py menu.py      # simulator
-python3 menu.py               # on the Pi
+python3 -m venv .venv
+.venv/bin/python -m pip install chess
+.venv/bin/python pisim.py menu.py
+```
+
+On the Pi, complete the system-wide Raspberry Pi setup above, then run from `chessproj/`:
+
+```sh
+/usr/bin/python3 menu.py
 ```
 
 In `menu.py`, clicking the joystick in opens the Bluetooth speaker screen: blue ripples while it searches, then the speakers it found, one at a time with the name scrolling. Up / Down moves through the list, a click connects that speaker (pairing it first if needed) and makes it the Pi's sound output, and `BACK` returns to the chess. On the Pi it needs the one-time setup in [chessproj/bluetooth_speakers.md](chessproj/bluetooth_speakers.md); in the simulator it shows `NO BLUETOOTH` unless the machine has BlueZ and `python3-dbus`.
 
 ### Start automatically on power-up
 
-To have the Pi run `menu.py` by itself whenever it gets power (no ssh needed), run this once on the Pi as the normal user, not with sudo:
+Complete the Raspberry Pi dependency setup first and stop any menu running in your terminal with Ctrl+C. Then, **from the repository root** on the Pi, run the following as your normal user. If you are in `chessproj/`, run `cd ..` first.
+
+The service uses `/usr/bin/python3`, which can access the system-wide dependencies installed above:
 
 ```sh
 sh chessproj/autostart.sh       # asks for the sudo password once, for loginctl
 ```
+
+If you previously created `~/.config/systemd/user/chess-panel.service.d/python.conf` using the earlier virtual environment instructions, remove that file before running `autostart.sh` again so the service uses its default system Python.
 
 It installs a `chess-panel` systemd user service and starts it right away. Holding the stick in for 2s still quits until the next power-up. Useful commands:
 
@@ -130,7 +168,9 @@ Launch through `pisim.py`: running `colorchess.py` directly expects the real `se
 ## Troubleshooting
 
 - **`No module named 'tkinter'` or `'_tkinter'`:** install Tkinter for the Python interpreter you are using. For the Homebrew setup above, use `brew install python-tk@3.14` and launch with `python3`. Tkinter is not installed through `pip`.
-- **`No module named 'sense_hat'`:** use `python3 pisim.py colorchess.py capture.ndjson` so the simulator supplies the hardware replacement.
+- **`No module named 'chess'`:** on the Pi, run `sudo /usr/bin/python3 -m pip install --break-system-packages chess`, then launch with `/usr/bin/python3 menu.py`. For the simulator, follow the menu dependency setup above and use `.venv/bin/python pisim.py menu.py`.
+- **`externally-managed-environment`:** for the Pi's system-wide installation, include `--break-system-packages` in the pip command shown above. The macOS simulator menu uses its separate environment.
+- **`No module named 'sense_hat'`:** on the Pi, run `sudo apt install sense-hat` and launch with `/usr/bin/python3`. For the simulator, use `python3 pisim.py colorchess.py capture.ndjson` so it supplies the hardware replacement.
 - **No display / `$DISPLAY` error:** run from a graphical desktop session. The viewer needs a windowing environment.
 - **Live mode stays blank or reports stream errors:** try the offline replay first to check the simulator independently of the network.
 - **Windows:** the current launcher uses POSIX file descriptors (`pass_fds`) and targets macOS/Linux. On Windows, use a Linux desktop environment with GUI support or adapt the launcher.
